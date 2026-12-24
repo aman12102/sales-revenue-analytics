@@ -1,0 +1,9 @@
+product_key,product,category,list_price,base_margin
+1,Laptop,Electronics,55000,0.12
+2,Phone,Electronics,20000,0.15
+3,Headphones,Electronics,2500,0.3
+4,Desk,Furniture,8000,0.22
+5,Chair,Furniture,4500,0.25
+6,Cabinet,Furniture,7000,0.06
+7,Notebook,Stationery,60,0.35
+8,Pen Set,Stationery,250,0.4
