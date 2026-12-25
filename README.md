@@ -1,9 +1,25 @@
 # Sales and Revenue Performance Analytics
 Star-schema sales data analysed with SQL, with DAX, Power Query and an Excel summary for a Power BI dashboard.
 
+## Skills shown
+| Skill | Where |
+|---|---|
+| PostgreSQL: joins, CTEs, subqueries, window functions | `sql/postgresql/` |
+| Star schema and data-quality checks | `data/`, `sql/postgresql/` |
+| Excel: INDEX-MATCH, VLOOKUP, XLOOKUP, SUMIFS, reconciliation | `excel/sales_mis_report.xlsx` |
+| Python: Pandas, Seaborn, Matplotlib | `build.py`, `eda.py` |
+| DAX and Power Query (not yet run in Power BI) | `powerbi/` |
+| Requirements, data dictionary, UAT test cases | `docs/` |
+
+![Exploratory charts](outputs/eda.png)
+
 ## Run
     pip install -r requirements.txt
     python build.py
+    python excel_report.py
+    python eda.py
+    psql -d sales -f sql/postgresql/01_load.sql
+    psql -d sales -f sql/postgresql/02_analysis.sql
     python -m pytest
 
 ## Data
@@ -31,6 +47,7 @@ All queries are in `sql/`; their outputs are in `outputs/`.
 ## Assumptions and limitations
 - One product per order; sales are net of discount; profit is sales minus product cost
 - No returns, taxes, shipping or currency conversion
-- The SQL is written for SQLite
+- Queries in `sql/` run on SQLite; those in `sql/postgresql/` were run on PostgreSQL 16
+- `XLOOKUP` needs Excel 2021 or Microsoft 365
 - The Power BI dashboard is not built yet, and the DAX and Power Query have not been run;
   see `powerbi/BUILD_GUIDE.md`
