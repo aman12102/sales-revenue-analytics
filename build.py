@@ -8,31 +8,38 @@ import pandas as pd
 TABLES = ["dim_date", "dim_product", "dim_region", "dim_segment", "fact_sales"]
 
 
-def make_tables(seed: int = 42, n: int = 8000) -> dict:
+def make_tables(seed: int = 42, n: int = 12000) -> dict:
     rng = np.random.default_rng(seed)
     dates = pd.date_range("2024-01-01", "2025-12-31")
     dim_date = pd.DataFrame({"date_key": dates.strftime("%Y%m%d").astype(int), "date": dates.strftime("%Y-%m-%d"),
                              "year": dates.year, "month_number": dates.month, "month": dates.strftime("%Y-%m")})
-    products = [("Laptop", "Electronics", 55000, .12), ("Phone", "Electronics", 20000, .15),
-                ("Headphones", "Electronics", 2500, .30), ("Desk", "Furniture", 8000, .22),
-                ("Chair", "Furniture", 4500, .25), ("Cabinet", "Furniture", 7000, .06),
-                ("Notebook", "Stationery", 60, .35), ("Pen Set", "Stationery", 250, .40)]
-    dim_product = pd.DataFrame([(i, *p) for i, p in enumerate(products, 1)],
+    # name, category, list price, margin, relative popularity
+    products = [("Laptop", "Electronics", 52990, .09, 6), ("Phone", "Electronics", 18999, .13, 13),
+                ("Headphones", "Electronics", 2499, .30, 18), ("Desk", "Furniture", 8499, .21, 7),
+                ("Chair", "Furniture", 5299, .25, 11), ("Cabinet", "Furniture", 7499, .05, 4),
+                ("Notebook Pack", "Stationery", 349, .34, 21), ("Pen Set", "Stationery", 249, .40, 20)]
+    dim_product = pd.DataFrame([(i, *p[:4]) for i, p in enumerate(products, 1)],
                                columns=["product_key", "product", "category", "list_price", "base_margin"])
     dim_region = pd.DataFrame({"region_key": [1, 2, 3, 4], "region": ["North", "South", "East", "West"]})
     dim_segment = pd.DataFrame({"segment_key": [1, 2, 3], "segment": ["Consumer", "Corporate", "Small Business"]})
-    product = rng.integers(1, 9, n)
-    region = rng.choice([1, 2, 3, 4], n, p=[.30, .28, .16, .26])
-    qty = rng.integers(1, 6, n)
-    discount = rng.choice([0, .05, .10, .15], n, p=[.55, .2, .15, .1])
+    # festive peak, busier weekends and about 12% growth in 2025
+    season = np.array([.90, .85, 1.05, .90, .85, .90, .95, 1.05, 1.0, 1.35, 1.45, 1.10])
+    weight = season[dates.month - 1] * np.where(dates.day_of_week >= 5, 1.2, 1.0) * np.where(dates.year == 2025, 1.12, 1.0)
+    date_key = np.sort(rng.choice(dim_date.date_key, n, p=weight / weight.sum()))
+    popularity = np.array([p[4] for p in products], float)
+    product = rng.choice(np.arange(1, 9), n, p=popularity / popularity.sum())
+    region = rng.choice([1, 2, 3, 4], n, p=[.29, .30, .16, .25])
+    segment = rng.choice([1, 2, 3], n, p=[.68, .12, .20])
+    qty = np.where(segment == 1, rng.geometric(0.7, n).clip(1, 4), rng.integers(1, 9, n))
+    festive = np.isin((date_key // 100) % 100, [10, 11])
+    discount = rng.choice([0, .05, .10, .15], n, p=[.55, .22, .16, .07]) + np.where(festive, .03, 0)
     price = dim_product.list_price.to_numpy()[product - 1]
     margin = dim_product.base_margin.to_numpy()[product - 1]
     sales = (qty * price * (1 - discount)).round(2)
-    cost = (qty * price * (1 - margin)).round(2)
-    fact = pd.DataFrame({"order_id": np.arange(1, n + 1),
-                         "date_key": rng.choice(dim_date.date_key, n), "product_key": product,
-                         "region_key": region, "segment_key": rng.choice([1, 2, 3], n, p=[.5, .3, .2]),
-                         "quantity": qty, "discount": discount, "sales": sales, "cost": cost})
+    cost = (qty * price * (1 - margin) * rng.normal(1, .015, n)).round(2)
+    fact = pd.DataFrame({"order_id": np.arange(100001, 100001 + n), "date_key": date_key,
+                         "product_key": product, "region_key": region, "segment_key": segment,
+                         "quantity": qty, "discount": discount.round(2), "sales": sales, "cost": cost})
     return dict(zip(TABLES, [dim_date, dim_product, dim_region, dim_segment, fact]))
 
 
